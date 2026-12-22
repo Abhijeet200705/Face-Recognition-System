@@ -4,3 +4,8 @@ images/
 data/
 Asu_0.jpg
 final_model_backup.h5
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+retrained_model.h5
