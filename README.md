@@ -53,15 +53,18 @@ To preview the Streamlit Cloud interface locally instead, run `.\.venv\Scripts\p
 
 If you retrain the model, set `FACE_LABELS` to its classes in the same alphabetical order used during training. The app defaults to `Person 1,Person 2` if this variable is not set.
 
-## Deploy for free with Streamlit Community Cloud
+## Deploy the web studio for free
 
-The `streamlit_app.py` entry point runs the same model inside a Streamlit app and is configured for Streamlit Community Cloud:
+The static interface is hosted on Vercel and its FastAPI/TensorFlow API on Render. The repository includes a Render Blueprint (`render.yaml`) and a Vercel rewrite configuration (`web/vercel.json`).
 
-1. Sign in to [Streamlit Community Cloud](https://share.streamlit.io/) with the GitHub account that owns this repository.
-2. Select **Create app**, choose this repository, the `main` branch, and `streamlit_app.py` as the main file.
-3. Deploy. The app installs its dependencies from `requirements.txt`; the included model labels default to `Asu,Ronit`.
+1. Sign in to [Render](https://dashboard.render.com/) with GitHub and create a **Blueprint** from this repository's `main` branch. Confirm the web service uses the **Free** plan; it is named `face-found-api-abhijeet-behera` in the Blueprint.
+2. Wait for the Render service to finish building. Check its `/api/health` URL returns `{"status":"ready",...}`.
+3. Sign in to [Vercel](https://vercel.com/) with GitHub and import this repository. Set the project **Root Directory** to `web`; no build command is needed. Deploy the static site.
+4. Open the Vercel deployment URL and try an image. `/api/health` and `/api/recognize` are proxied to the Render API.
 
-Community Cloud is free for personal apps, has resource limits, and may put an idle app to sleep. Its published resource limits are approximate and can change. If the TensorFlow model exceeds the app's memory limit, the deploy will need a smaller runtime or a separately funded host; do not upgrade to a paid plan without checking its price first.
+Both providers offer free plans, but their limits matter for this model. Render's free web service has 512 MB RAM, uses 0.1 CPU, and sleeps after 15 minutes without traffic; waking it can take about a minute. The model uses nearly all of that memory in a local test, so startup or inference may exceed the free service's limit. Verify the Render health check and logs before sharing the Vercel link. Do not select or upgrade to a paid plan without checking the price first.
+
+As an alternative, `streamlit_app.py` can be deployed as a single app on [Streamlit Community Cloud](https://share.streamlit.io/): select this repository, branch `main`, and main file `streamlit_app.py`. Its free resource limits are approximate and apps may sleep when idle.
 
 ## Run the original notebook
 
