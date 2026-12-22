@@ -49,13 +49,19 @@ $env:FACE_LABELS = "Asu,Ronit"
 
 Open [http://127.0.0.1:8000](http://127.0.0.1:8000). The API documentation is at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs), and readiness is at `/api/health`.
 
+To preview the Streamlit Cloud interface locally instead, run `.\.venv\Scripts\python.exe -m streamlit run streamlit_app.py` and open the local URL it prints (normally `http://localhost:8501`).
+
 If you retrain the model, set `FACE_LABELS` to its classes in the same alphabetical order used during training. The app defaults to `Person 1,Person 2` if this variable is not set.
 
-## Deploy to Render
+## Deploy for free with Streamlit Community Cloud
 
-The included `render.yaml` defines a Render web service. Push the project to GitHub, create a Render Blueprint from the repository, and apply the configuration. The Blueprint sets `FACE_LABELS=Asu,Ronit` for the included model. Update the variable if you use different model classes.
+The `streamlit_app.py` entry point runs the same model inside a Streamlit app and is configured for Streamlit Community Cloud:
 
-The service is configured for Render's Standard instance because TensorFlow needs more memory than the free tier typically provides. Confirm current plan availability and pricing in Render before creating the service.
+1. Sign in to [Streamlit Community Cloud](https://share.streamlit.io/) with the GitHub account that owns this repository.
+2. Select **Create app**, choose this repository, the `main` branch, and `streamlit_app.py` as the main file.
+3. Deploy. The app installs its dependencies from `requirements.txt`; the included model labels default to `Asu,Ronit`.
+
+Community Cloud is free for personal apps, has resource limits, and may put an idle app to sleep. Its published resource limits are approximate and can change. If the TensorFlow model exceeds the app's memory limit, the deploy will need a smaller runtime or a separately funded host; do not upgrade to a paid plan without checking its price first.
 
 ## Run the original notebook
 
@@ -75,11 +81,11 @@ The model always picks one of its known classes, so an unknown person can be mis
 ## Project files
 
 - `web/`: responsive studio interface
-- `app.py`: FastAPI endpoints and image inference
+- `app.py`: FastAPI endpoints, shared model loading, and image inference
+- `streamlit_app.py`: free-hosted Streamlit interface using the same inference code
 - `Face_Detection.ipynb`: original collection, training, and IP Webcam workflow
 - `final_model.h5`: trained two-class Keras model
 - `requirements.txt`: web runtime dependencies
-- `render.yaml`: Render Blueprint configuration
 
 ## Author
 

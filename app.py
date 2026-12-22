@@ -66,6 +66,43 @@ def _load_compatible_model(path: Path) -> Any:
     return loaded_model
 
 
+def _create_face_cascade() -> Any:
+    cascade = cv2.CascadeClassifier(
+        cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
+    )
+    if cascade.empty():
+        raise RuntimeError("OpenCV could not load its frontal-face detector")
+    return cascade
+
+
+def _recognize_frame(
+    frame: np.ndarray, detector: Any, loaded_model: Any, names: list[str]
+) -> dict[str, Any]:
+    height, width = frame.shape[:2]
+    if max(height, width) > MAX_IMAGE_DIMENSION:
+        raise ValueError("Image dimensions must not exceed 4096 px")
+
+    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    detected = detector.detectMultiScale(
+        gray, scaleFactor=1.1, minNeighbors=5, minSize=(60, 60)
+    )
+    faces = []
+    for x, y, w, h in detected:
+        face = gray[y : y + h, x : x + w]
+        prepared = cv2.equalizeHist(cv2.resize(face, (100, 100)))
+        batch = prepared.reshape(1, 100, 100, 1).astype(np.float32) / 255.0
+        scores = loaded_model.predict(batch, verbose=0)[0]
+        index = int(np.argmax(scores))
+        faces.append(
+            {
+                "name": names[index],
+                "match_score": round(float(scores[index]), 4),
+                "box": {"x": int(x), "y": int(y), "width": int(w), "height": int(h)},
+            }
+        )
+    return {"faces": faces, "image": {"width": width, "height": height}}
+
+
 @app.on_event("startup")
 def load_runtime() -> None:
     global class_names, face_cascade, model
@@ -84,11 +121,7 @@ def load_runtime() -> None:
     if tuple(model.input_shape[1:]) != (100, 100, 1):
         raise ValueError(f"Expected model input (100, 100, 1), got {model.input_shape}")
 
-    face_cascade = cv2.CascadeClassifier(
-        cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
-    )
-    if face_cascade.empty():
-        raise RuntimeError("OpenCV could not load its frontal-face detector")
+    face_cascade = _create_face_cascade()
 
 
 @app.get("/")
@@ -131,31 +164,12 @@ async def recognize(request: Request) -> dict[str, Any]:
     frame = cv2.imdecode(np.frombuffer(raw, dtype=np.uint8), cv2.IMREAD_COLOR)
     if frame is None:
         raise HTTPException(status_code=400, detail="This image could not be decoded")
-    height, width = frame.shape[:2]
-    if max(height, width) > MAX_IMAGE_DIMENSION:
-        raise HTTPException(status_code=413, detail="Image dimensions must not exceed 4096 px")
-
-    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-    detected = face_cascade.detectMultiScale(
-        gray, scaleFactor=1.1, minNeighbors=5, minSize=(60, 60)
-    )
-    faces = []
-    for x, y, w, h in detected:
-        face = gray[y : y + h, x : x + w]
-        prepared = cv2.equalizeHist(cv2.resize(face, (100, 100)))
-        batch = prepared.reshape(1, 100, 100, 1).astype(np.float32) / 255.0
-        scores = model.predict(batch, verbose=0)[0]
-        index = int(np.argmax(scores))
-        faces.append(
-            {
-                "name": class_names[index],
-                "match_score": round(float(scores[index]), 4),
-                "box": {"x": int(x), "y": int(y), "width": int(w), "height": int(h)},
-            }
-        )
-
-    logger.info("Processed an image: %d face(s) detected", len(faces))
-    return {"faces": faces, "image": {"width": width, "height": height}}
+    try:
+        result = _recognize_frame(frame, face_cascade, model, class_names)
+    except ValueError as error:
+        raise HTTPException(status_code=413, detail=str(error)) from error
+    logger.info("Processed an image: %d face(s) detected", len(result["faces"]))
+    return result
 
 
 if __name__ == "__main__":

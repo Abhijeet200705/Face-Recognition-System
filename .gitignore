@@ -9,3 +9,4 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 retrained_model.h5
+.streamlit/secrets.toml
