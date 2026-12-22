@@ -10,6 +10,7 @@ The web studio can scan an uploaded photo or a browser camera frame, draw face b
 - OpenCV Haar-cascade face detection
 - CNN recognition using the included two-class model
 - FastAPI backend and responsive single-page interface
+- Streamlit app with system, light, and dark appearance modes
 - No account, gallery, or image history; request bytes are processed in memory and not saved by the app
 - Original notebook for collecting samples, training, and phone-camera recognition
 
